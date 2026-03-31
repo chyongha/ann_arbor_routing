@@ -1,0 +1,108 @@
+---
+title: "shortest_route"
+output: html_document
+---
+
+```{r}
+install.packages("sf")
+install.packages("dplyr")
+install.packages("osmdata")
+install.packages("ggplot2")
+install.packages("leaflet")
+library(sf)
+library(dplyr)
+library(ggplot2)
+library(leaflet)
+# load the osmdata library - R package for accessing the data underlying OpenStreetMap delivered by the overpass API
+library(osmdata)
+packageVersion("osmdata")
+```
+
+
+```{r}
+# function to extracting data 
+aa_box <- getbb("Ann Arbor, Michigan")
+get_data <- function(subject,bbox = aa_box, ...){
+  aa_raw <- opq(bbox = bbox) %>%
+    add_osm_feature(key = subject,...) %>%
+    osmdata_sf()
+  if (subject == "highway"){
+    raw_data <- aa_raw$osm_lines
+  } else {
+    raw_data <- aa_raw$osm_points
+  }
+  cleaned <- raw_data %>%
+    filter(!is.na(name))
+  return(cleaned)
+}
+
+highway <- get_data(subject = "highway")
+cafe <- get_data(subject = "amenity", value = "cafe")
+library <- get_data(subject = "amenity", value = "library")
+restaurant <- get_data(subject = "amenity", value = "restaurant")
+pub <- get_data(subject = "amenity", value = "pub")
+parking <- get_data(subject = "amenity", value = "parking")
+park <- get_data(subject = "leisure", value = "park")
+```
+
+```{r}
+# visualization of Ann Arbor
+ggplot() +
+  geom_sf(data = highway, color = "grey80", size = 0.3) +
+  geom_sf(data = cafe, color = "red", size = 2) +
+  geom_sf(data = library, color = "steelblue", size = 2) +
+  geom_sf(data = restaurant, color = "purple", size = 2) +
+  geom_sf(data = pub, color = "darkgreen", size = 2) +
+  geom_sf(data = parking, color = "yellow2", size = 2) +
+  geom_sf(data = park, color = "orange", size = 2) +
+  coord_sf(xlim = c(-83.76, -83.72), ylim = c(42.27, 42.29), expand = FALSE) +
+  theme_void() +
+  labs(title = "Ann Arbor Contour Map")
+```
+```{r}
+# interactive map generation
+leaflet() %>%
+  addProviderTiles(providers$Esri.WorldImagery) %>%
+  addPolylines(data = highway, 
+               color = "white", 
+               weight = 1, 
+               opacity = 0.5) %>%
+  addCircleMarkers(data = cafe, 
+                   color = "red", 
+                   radius = 4, 
+                   fillOpacity = 1,
+                   popup = ~name) %>% 
+  addCircleMarkers(data = library, 
+                   color = "steelblue", 
+                   radius = 4, 
+                   fillOpacity = 1,
+                   popup = ~name) %>%
+  addCircleMarkers(data = restaurant, 
+                   color = "purple",
+                   radius = 4,
+                   fillOpacity = 1,
+                   popup = ~name) %>%
+  addCircleMarkers(data = pub, 
+                   color = "darkgreen", 
+                   radius = 4, 
+                   fillOpacity = 1,
+                   popup = ~name) %>% 
+  addCircleMarkers(data = parking, 
+                   color = "yellow2", 
+                   radius = 4, 
+                   fillOpacity = 1,
+                   popup = ~name) %>%
+  addCircleMarkers(data = park, 
+                   color = "orange",
+                   radius = 4,
+                   fillOpacity = 1,
+                   popup = ~name) 
+```
+
+
+```{r}
+# install additional packages 
+install.packages("sfnetworks")
+install.packages("dodgr")
+library(sfnetworks)
+```
