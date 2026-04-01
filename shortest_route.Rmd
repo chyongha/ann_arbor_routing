@@ -102,7 +102,31 @@ leaflet() %>%
 
 ```{r}
 # install additional packages 
-install.packages("sfnetworks")
-install.packages("dodgr")
+library(tidygraph)
 library(sfnetworks)
+
+aa_network <- as_sfnetwork(highway, directed = FALSE) %>%
+  activate("nodes") %>%
+  filter(group_components() == 1) %>% 
+  activate("edges") %>%
+  mutate(distance = edge_length()) 
+
+# start_pt - classroom
+# end_pt - my apartment 
+start_pt <- st_point(c(-83.73532037740547, 42.27681327233963)) %>% st_sfc(crs = 4326)
+end_pt <- st_point(c(-83.74306033247068, 42.27755663727741)) %>% st_sfc(crs = 4326)
+shortest_route <- st_network_paths(aa_network, 
+                                   from = start_pt, 
+                                   to = end_pt,
+                                   weights = "distance") 
+
+route_geometry <- aa_network %>%
+  activate("edges") %>%
+  slice(pull(shortest_route, edge_paths)[[1]]) %>%
+  st_as_sf()
+
+leaflet() %>%
+  addProviderTiles(providers$Esri.WorldImagery) %>%
+  addPolylines(data = highway, color = "white", weight = 2, opacity = 1) %>%
+  addPolylines(data = route_geometry, color = "yellow", weight = 5, opacity = 1)
 ```
